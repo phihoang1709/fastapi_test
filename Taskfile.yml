@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+tasks:
+  bootstrap:
+    desc: Install all workspace dependencies
+    cmds:
+      - uv sync --all-packages --dev
+
+  dev:
+    desc: Run FastAPI app with auto reload
+    cmds:
+      - uv run --project services/api uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+  lint:
+    desc: Run Ruff linting
+    cmds:
+      - uv run ruff check .
+
+  format:
+    desc: Format code with Ruff
+    cmds:
+      - uv run ruff format .
+
+  typecheck:
+    desc: Run MyPy
+    cmds:
+      - uv run mypy services libs
+
+  test:
+    desc: Run tests
+    cmds:
+      - uv run pytest -q
+
+  db-up:
+    desc: Apply database migrations
+    cmds:
+      - uv run --project services/api alembic upgrade head
+
+  db-revision:
+    desc: Create a new migration revision
+    vars:
+      MSG: "new migration"
+    cmds:
+      - uv run --project services/api alembic revision --autogenerate -m "{{.MSG}}"
+
+  db-migrate:
+    desc: Alias for db-up
+    cmds:
+      - task db-up
+
+  docker-up:
+    desc: Start API and Postgres via Docker Compose
+    cmds:
+      - docker compose up -d --build
+
+  docker-down:
+    desc: Stop Docker Compose stack
+    cmds:
+      - docker compose down
+
+  ci:
+    desc: Run local CI pipeline
+    cmds:
+      - task lint
+      - task typecheck
+      - task test
